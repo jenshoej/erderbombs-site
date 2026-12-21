@@ -1098,7 +1098,7 @@ if (META.published) {
   await loadData();
   document.getElementById("loading").remove();
   buildLayers();
-  model.value = sources.ECMWF ? "Combined" : "DMI";
+  model.value = "DMI";
   buildLut();
   selectModel();
   setLayer("swh");
