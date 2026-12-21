@@ -423,10 +423,13 @@ function resizeMap() {
   const centreY = scale ? topY + sizeY / (2 * scale) : (projectY(by0) + projectY(by1)) / 2;
   sizeX = Math.max(1, map.clientWidth);
   sizeY = Math.max(1, map.clientHeight);
-  const fit = Math.min(sizeX / (bx1 - bx0), sizeY / (projectY(by0) - projectY(by1)));
+  const widthScale = sizeX / (bx1 - bx0);
+  const heightScale = sizeY / (projectY(by0) - projectY(by1));
+  // Fill the opening view with forecast data and allow zooming out to the full region.
+  const initialScale = Math.max(widthScale, heightScale);
   const landFit = Math.max(sizeX / (east - west), sizeY / (projectY(south) - projectY(north)));
-  minScale = Math.min(fit, landFit);
-  positionView(centreX, centreY, sizeX / 2, sizeY / 2, scale || fit);
+  minScale = Math.min(widthScale, heightScale, landFit);
+  positionView(centreX, centreY, sizeX / 2, sizeY / 2, scale || initialScale);
 }
 
 function drawCoast() {
