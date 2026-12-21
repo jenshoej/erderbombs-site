@@ -34,8 +34,8 @@
   #layers label { padding: 6px 14px 4px; font-size: 12px; color: #aab; cursor: pointer; text-align: right; }
   #layers .row { display: flex; align-items: center; gap: 2px; }
   #layers .row button { flex: 1; }
-  .band-heading { border-top: 1px solid #444d5a; margin: 3px 6px 0; padding: 7px 8px 0;
-    text-align: right; font-size: 11px; color: #acbbcd; }
+  #layers select { flex: 1; min-width: 0; margin: 3px 0; padding: 5px 6px; border: 1px solid #49515c;
+    border-radius: 4px; background: #2a2f37; color: #eef0f4; color-scheme: dark; font: inherit; }
   @media(max-height: 675px) {
     #layers { max-height: calc(100vh - 230px); overflow-y: auto; }
     #layers button { padding: 4px 10px; }
@@ -157,6 +157,7 @@ const bands = [
   { key: "h1730", label: "17+", colour: "#ff917e" },
   { key: "h2130", label: "21+", colour: "#91baff" },
 ].filter(band => META.ECMWF?.vars.some(v => v.name === band.key));
+const periodRange = label => `${label.slice(0, -1)}–30 s`;
 const LAYERS = {
   swh:  { label: "Waves",       unit: "m",   dir: "mwd",  max: 8 },
   wind: { label: "Wind",        unit: "m/s", dir: "dwi",  max: 30 },
@@ -198,14 +199,14 @@ const INFO = {
     <p>The value can jump, for example from 7 s to 15 s, when the most energetic part changes
     between wind waves and swell.</p>
     <p>Arrows: mean wave direction of the full sea state (mwd), where the waves go.</p>`,
+  periods: `<h3>ECMWF wave periods</h3>
+    <ul>${bands.map(({ label }) => `<li><strong>${label}</strong> = ${periodRange(label)}</li>`).join("")}</ul>
+    <p>The ranges overlap. The map shows significant wave height in metres for the selected range, including swell and wind waves.</p>`,
 };
 for (const {key, label} of bands) {
   const peak = META.ECMWF.vars.find(v => v.name === key).max;
   const max = Math.max(0.5, Math.ceil(peak * 2) / 2);
   LAYERS[key] = { label, unit: "m", max, band: true };
-  INFO[key] = `<h3>ECMWF · ${label} seconds</h3>
-    <p>Significant height in metres of all waves in this period range, including swell and wind waves.</p>
-    <p>These ranges overlap. Each includes all longer periods up to 30 seconds. ECMWF supplies a height only for each band.</p>`;
 }
 const STOPS = [
   [0.00, [40, 60, 140]], [0.12, [47, 111, 179]], [0.25, [51, 163, 196]], [0.37, [60, 191, 138]],
@@ -606,7 +607,7 @@ function setTime(k) {
     `${fmtLocal.format(TIMES[t])}<small>Danish time · ${active.name} +${lead} h</small>`;
   for (const b of document.querySelectorAll("#layers button")) {
     const key = b.dataset.key;
-    b.closest(".row").style.display = active.fields[key] || LAYERS[key].band ? "" : "none";
+    b.closest(".row").style.display = active.fields[key] ? "" : "none";
   }
   if (!active.fields[layer]) return setLayer("swh");
   drawField();
@@ -624,7 +625,7 @@ function togglePlay() {
 }
 playBtn.onclick = togglePlay;
 document.addEventListener("keydown", (e) => {
-  if (!active || e.target === model || e.target.tagName === "BUTTON") return;
+  if (!active || e.target.matches("select, button")) return;
   if (e.key === "ArrowLeft") { setTime(t - 1); e.preventDefault(); }
   if (e.key === "ArrowRight") { setTime(t + 1); e.preventDefault(); }
   if (e.key === " ") { togglePlay(); e.preventDefault(); }
@@ -666,43 +667,54 @@ document.addEventListener("click", (e) => {
   if (pinnedInfo && !e.target.closest("#layerinfo")) { pinnedInfo.classList.remove("pinned"); pinnedInfo = null; hideInfo(); }
 });
 
+function addLayerControl(box, control, key) {
+  // The icon shows the layer text on mouse over. A click keeps the text open.
+  const icon = document.createElement("span");
+  icon.className = "i";
+  icon.textContent = "i";
+  icon.onmouseenter = () => showInfo(key, icon);
+  icon.onmouseleave = () => { if (!pinnedInfo) hideInfo(); };
+  icon.onclick = (e) => {
+    e.stopPropagation();
+    if (pinnedInfo === icon) { pinnedInfo = null; icon.classList.remove("pinned"); hideInfo(); return; }
+    if (pinnedInfo) pinnedInfo.classList.remove("pinned");
+    pinnedInfo = icon; icon.classList.add("pinned"); showInfo(key, icon);
+  };
+  const row = document.createElement("div");
+  row.className = "row";
+  row.append(control, icon);
+  box.appendChild(row);
+}
+
 function buildLayers() {
   const box = document.getElementById("layers");
   for (const [key, L0] of Object.entries(LAYERS)) {
+    if (L0.band) continue;
     const b = document.createElement("button");
     b.textContent = L0.label;
     b.dataset.key = key;
-    if (L0.band) b.title = "View ECMWF wave height for " + L0.label + " seconds";
-    if (key === bands[0]?.key) {
-      const heading = document.createElement("div");
-      heading.className = "band-heading";
-      heading.textContent = "ECMWF periods (s)";
-      heading.title = "Select a period range to view the ECMWF forecast";
-      box.appendChild(heading);
+    b.onclick = () => setLayer(key);
+    addLayerControl(box, b, key);
+  }
+  if (bands.length) {
+    const periods = document.createElement("select");
+    periods.id = "ecmwfPeriods";
+    periods.setAttribute("aria-label", "ECMWF periods");
+    const placeholder = new Option("ECMWF periods", "", true, true);
+    placeholder.disabled = true;
+    periods.add(placeholder);
+    for (const { key, label } of bands) {
+      periods.add(new Option(periodRange(label), key));
     }
-    b.onclick = () => {
-      if (L0.band && model.value !== "ECMWF") {
+    periods.onchange = () => {
+      const key = periods.value;
+      if (model.value !== "ECMWF") {
         model.value = "ECMWF";
         selectModel();
       }
       setLayer(key);
     };
-    // The icon shows the layer text on mouse over. A click keeps the text open.
-    const icon = document.createElement("span");
-    icon.className = "i";
-    icon.textContent = "i";
-    icon.onmouseenter = () => showInfo(key, icon);
-    icon.onmouseleave = () => { if (!pinnedInfo) hideInfo(); };
-    icon.onclick = (e) => {
-      e.stopPropagation();
-      if (pinnedInfo === icon) { pinnedInfo = null; icon.classList.remove("pinned"); hideInfo(); return; }
-      if (pinnedInfo) pinnedInfo.classList.remove("pinned");
-      pinnedInfo = icon; icon.classList.add("pinned"); showInfo(key, icon);
-    };
-    const row = document.createElement("div");
-    row.className = "row";
-    row.append(b, icon);
-    box.appendChild(row);
+    addLayerControl(box, periods, "periods");
   }
   const lab = document.createElement("label");
   lab.innerHTML = '<input type="checkbox" id="arrowbox" checked> arrows';
@@ -766,6 +778,8 @@ function setLayer(key) {
   document.getElementById("arrowbox").disabled = !LAYERS[key].dir;
   document.querySelectorAll("#layers button").forEach((b) => b.classList.toggle("on", b.dataset.key === key));
   const L0 = LAYERS[key];
+  const periods = document.getElementById("ecmwfPeriods");
+  if (periods) periods.value = L0.band ? key : "";
   buildLut();
   // The legend bar shows the full palette with even spacing.
   // The value labels sit at their colour positions, so a non-linear scale shows as uneven labels.
