@@ -200,8 +200,9 @@ const INFO = {
     between wind waves and swell.</p>
     <p>Arrows: mean wave direction of the full sea state (mwd), where the waves go.</p>`,
   periods: `<h3>ECMWF wave periods</h3>
+    <p>Each option combines the ECMWF bands from the selected period up to 30 seconds. For example, 10+ includes the 10–12 s band and every higher band through 30 s.</p>
     <ul>${bands.map(({ label }) => `<li><strong>${label}</strong> = ${periodRange(label)}</li>`).join("")}</ul>
-    <p>The ranges overlap. The map shows significant wave height in metres for the selected range, including swell and wind waves.</p>`,
+    <p>The map shows significant wave height in metres for the selected range, including swell and wind waves.</p>`,
 };
 for (const {key, label} of bands) {
   const peak = META.ECMWF.vars.find(v => v.name === key).max;
@@ -710,7 +711,7 @@ function buildLayers() {
     placeholder.disabled = true;
     periods.add(placeholder);
     for (const { key, label } of bands) {
-      periods.add(new Option(periodRange(label), key));
+      periods.add(new Option(label, key));
     }
     periods.onchange = () => {
       const key = periods.value;
