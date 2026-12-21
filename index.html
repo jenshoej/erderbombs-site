@@ -11,6 +11,9 @@
     cursor: grab; touch-action: none; user-select: none; }
   #map:active { cursor: grabbing; }
   #map canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #surfMarker { position: absolute; width: 28px; height: 28px; transform: translate(-50%, -50%);
+    pointer-events: none; border: 1px solid #fff; border-radius: 50%; background: #101215df;
+    font: 20px/28px system-ui, sans-serif; text-align: center; box-shadow: 0 1px 5px #0009; }
   #zoom { top: 10px; left: 10px; display: grid; overflow: hidden; }
   #zoom button { color: white; background: transparent; border: 0; font-size: 22px;
     width: 34px; height: 34px; cursor: pointer; }
@@ -102,6 +105,7 @@
 <body>
 <div id="map" role="region" aria-label="Forecast map">
   <canvas id="field"></canvas><canvas id="flow"></canvas><canvas id="land"></canvas>
+  <span id="surfMarker" hidden aria-hidden="true">🏄</span>
 </div>
 <div class="panel" id="zoom">
   <button id="zoomIn" aria-label="Zoom in">+</button>
@@ -380,6 +384,7 @@ const lutColour = (v) => {
 
 document.getElementById("ecCredit").hidden = !META.ECMWF;
 const map = document.getElementById("map");
+const surfMarker = document.getElementById("surfMarker");
 const land = document.getElementById("land");
 const coast = land.getContext("2d");
 const radians = Math.PI / 180;
@@ -410,11 +415,19 @@ function constrainOrigin(origin, low, high, span) {
   return last < low ? (low + last) / 2 : clamp(origin, low, last);
 }
 
+function updateSurfMarker() {
+  surfMarker.hidden = !infoPoint;
+  if (!infoPoint) return;
+  surfMarker.style.left = `${(infoPoint.lng - left) * scale}px`;
+  surfMarker.style.top = `${(projectY(infoPoint.lat) - topY) * scale}px`;
+}
+
 function positionView(lng, yWorld, x, y, nextScale) {
   scale = clamp(nextScale, minScale, Math.max(minScale, maxScale));
   left = constrainOrigin(lng - x / scale, west, east, sizeX / scale);
   topY = constrainOrigin(yWorld - y / scale, projectY(north), projectY(south), sizeY / scale);
   coastDirty = true;
+  updateSurfMarker();
   redraw();
 }
 
@@ -833,11 +846,14 @@ function openInfo(name, lat, lng) {
   if (!active) return;
   if (!Number.isFinite(sample(layer, frames[t].index, gridI(lat), gridJ(lng)))) return;
   infoPoint = { name, lat, lng };
+  updateSurfMarker();
   document.getElementById("info").style.display = "block";
   drawInfo();
 }
 document.getElementById("infoclose").onclick = () => {
-  infoPoint = null; document.getElementById("info").style.display = "none";
+  infoPoint = null;
+  updateSurfMarker();
+  document.getElementById("info").style.display = "none";
 };
 // The point panel shows waves, wind and peak wave period on a shared time axis.
 const CH = { W: 1080, H: 804, padL: 120, padR: 20 };
