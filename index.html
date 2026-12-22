@@ -23,13 +23,9 @@
   #observations button { float: right; background: none; border: 0; color: white; font-size: 18px; cursor: pointer; }
   #observations small { display: block; margin: 4px 0 10px; color: #b6c1ce; }
   #observations a { color: #c4e3ff; }
-  #buoyHistory { overflow: auto; max-height: min(330px, 42vh); }
-  #buoyHistory table { border-collapse: collapse; width: 100%; text-align: right; font-size: 12px;
-    font-variant-numeric: tabular-nums; white-space: nowrap; }
-  #buoyHistory th, #buoyHistory td { padding: 5px 6px; border-bottom: 1px solid #39414b; }
-  #buoyHistory th { position: sticky; top: 0; background: #242a33; color: #ccd6e1; }
-  #buoyHistory tr:first-child td { color: #ffdb78; }
-  #buoyHistory tr:hover { background: #343c47; }
+  #observations { max-height: calc(100dvh - 135px); overflow: auto; z-index: 1002; }
+  #buoyChart { display: block; width: 100%; height: 300px; touch-action: pan-y; cursor: crosshair; }
+  #buoyReading { display: block; font-size: 12px; font-variant-numeric: tabular-nums; color: #ffdb78; }
   #zoom { top: 10px; left: 10px; display: grid; overflow: hidden; }
   #zoom button { color: white; background: transparent; border: 0; font-size: 22px;
     width: 34px; height: 34px; cursor: pointer; }
@@ -46,7 +42,14 @@
     font-size: 13px; white-space: nowrap; }
   #published { display: block; color: #b6c1ce; text-align: center; }
 
-  #layers { top: 10px; right: 10px; padding: 4px; display: flex; flex-direction: column; gap: 2px; }
+  #layerMenu { top: 10px; right: 10px; z-index: 1003; }
+  #layerMenu summary { padding: 8px 12px; font-weight: 600; cursor: pointer; }
+  #layerMenu[open] summary { border-bottom: 1px solid #444d5a; }
+  #layerMenu:not([open]) #layers { display: none; }
+  #layerMenu:not([open]) #activeLayer { display: inline; }
+  #activeLayer { display: none; }
+  #layerMenu:not([open]) #menuTitle { display: none; }
+  #layers { padding: 4px; display: flex; flex-direction: column; gap: 2px; }
   #layers button { all: unset; cursor: pointer; padding: 7px 14px; border-radius: 4px; text-align: right; }
   #layers button:hover { background: #2c323b; }
   #layers button.on { background: #c8323c; color: #fff; }
@@ -62,7 +65,7 @@
   #layers .i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #778; color: #aab;
     font: italic 600 12px/18px Georgia, serif; text-align: center; cursor: help; margin-right: 4px; flex: none; }
   #layers .i:hover, #layers .i.pinned { background: #e8e8e8; color: #111; border-color: #e8e8e8; }
-  #layerinfo { top: 10px; right: 190px; width: 340px; padding: 10px 14px; display: none; font-size: 12.5px; line-height: 1.45; }
+  #layerinfo { z-index: 1004; top: 10px; right: 200px; width: 340px; padding: 10px 14px; display: none; font-size: 12.5px; line-height: 1.45; }
   #layerinfo h3 { margin: 0 0 6px; font-size: 14px; }
   #layerinfo p { margin: 0 0 6px; }
   #layerinfo p:last-child { margin-bottom: 0; color: #aab; }
@@ -111,7 +114,27 @@
   #run { margin-left:8px; }
   #days .switch { height:20px; border-color:#ffbd66; }
   @media(max-width:850px) {
-    #title { left:55px; transform:none; white-space:normal; max-width:calc(100vw - 245px); }
+    #title { left: 44px; top: 6px; transform: none; white-space: normal; max-width: calc(100vw - 180px);
+      padding: 4px 6px; font-size: 11px; }
+    #model { font-size: 12px; }
+    #zoom { left: 6px; top: 6px; }
+    #zoom button { width: 31px; height: 31px; font-size: 18px; }
+    #layerMenu { top: 6px; right: 6px; font-size: 12px; }
+    #layerMenu summary { padding: 8px 9px; }
+    #layers { gap: 0; max-height: calc(100dvh - 130px); overflow: auto; }
+    #layers button { padding: 7px 8px; }
+    #layers .i { margin: 0 3px; }
+    #layerinfo { right: 6px; top: 46px; width: min(320px, calc(100vw - 40px));
+      max-height: calc(100dvh - 154px); overflow: auto; }
+    #legend { right: 6px; bottom: 94px; padding: 4px 7px; width: min(228px, calc(100vw - 26px)); }
+    #scale, #centrebox, #readout { font-size: 11px; margin-bottom: 3px; }
+    #scale button { padding: 3px 5px; }
+    #readout:empty { display: none; }
+    #observations { padding: 8px; width: min(420px, calc(100vw - 32px)); bottom: 96px; left: 8px; }
+    #observations small { margin: 3px 0; }
+    #buoyChart { height: 260px; }
+    #observations button { padding: 0 6px 6px; }
+    #info { z-index: 1002; }
     #run { display:block; font-size:11px; margin:4px 0 0; }
     #bar { gap:4px; padding:0 6px; }
     #time { width:130px; font-size:12px; }
@@ -127,13 +150,9 @@
   <button id="closeBuoy" aria-label="Close buoy observations">×</button>
   <strong id="buoyName"></strong>
   <small id="buoyWindow"></small>
-  <div id="buoyHistory">
-    <table>
-      <thead><tr><th>Danish time</th><th>Max<br>m</th><th>Mean<br>m</th><th>Hs<br>m</th>
-        <th>Tmax<br>s</th><th>Tz<br>s</th><th>From<br>°</th></tr></thead>
-      <tbody id="buoyRows"></tbody>
-    </table>
-  </div>
+  <output id="buoyReading"></output>
+  <canvas id="buoyChart" tabindex="0" role="slider" aria-label="Buoy reading over the last 24 hours"
+    aria-valuemin="0"></canvas>
   <small>Hs = significant height · Tz = mean zero-crossing period<br>
     <a href="https://kystatlas.kyst.dk/data/boelge/boelge.html" target="_blank" rel="noopener">Kystdirektoratet</a>
     · <span id="buoyLocation"></span></small>
@@ -153,7 +172,10 @@
   <select id="model" aria-label="Forecast model"><option>DMI</option></select>
   <span id="run"></span><small id="published"></small>
 </div>
-<div id="layers" class="panel"></div>
+<details id="layerMenu" class="panel">
+  <summary aria-label="Map layers"><span id="menuTitle">Layers</span><span id="activeLayer">Waves</span></summary>
+  <div id="layers"></div>
+</details>
 <div id="layerinfo" class="panel"></div>
 <div id="legend" class="panel">
   <div id="scale">Colour scale:
@@ -453,7 +475,119 @@ const buoyTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Copenhagen", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
 });
 
+const buoyChart = document.getElementById("buoyChart");
+const buoyReading = document.getElementById("buoyReading");
+let selectedBuoy = null;
+let readingIndex = 0;
+
+function drawBuoyChart() {
+  const station = selectedBuoy;
+  if (!station) return;
+  const width = buoyChart.clientWidth;
+  const height = buoyChart.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  buoyChart.width = Math.round(width * ratio);
+  buoyChart.height = Math.round(height * ratio);
+  const c = buoyChart.getContext("2d");
+  c.scale(ratio, ratio);
+  const times = station.time.map(Date.parse);
+  const start = Date.parse(station.observedAt) - 24 * hourMs;
+  const x = ms => 28 + (ms - start) / (24 * hourMs) * (width - 46);
+  const focus = x(times[readingIndex]);
+  const stamp = buoyTime.format(new Date(times[readingIndex]));
+  const labels = [stamp];
+  const rowHeight = (height - 66) / 2;
+  c.font = "11px system-ui";
+  c.lineWidth = 1;
+
+  for (let h = 0; h <= 24; h += 6) {
+    const time = start + h * hourMs;
+    c.fillStyle = "#38424d";
+    c.fillRect(x(time), 20, 1, height - 42);
+    c.fillStyle = "#c7d2df";
+    c.textAlign = "center";
+    c.fillText(buoyTime.format(new Date(time)).slice(-5), x(time), height - 5);
+  }
+  c.fillStyle = "#ffffff99";
+  c.fillRect(focus, 20, 1, height - 42);
+
+  function plotRow(top, unit, series) {
+    const maximum = Math.max(1, Math.ceil(Math.max(...series.flatMap(([key]) => station[key].filter(Number.isFinite)))));
+    const bottom = top + rowHeight - 6;
+    const y = value => bottom - value / maximum * (bottom - top - 20);
+    c.textAlign = "right";
+    for (const tick of [0, maximum / 2, maximum]) {
+      c.fillStyle = "#38424d";
+      c.fillRect(28, y(tick), width - 46, 1);
+      c.fillStyle = "#c7d2df";
+      c.fillText(String(tick), 23, y(tick) + 4);
+    }
+    c.textAlign = "left";
+    series.forEach(([key, name, colour], index) => {
+      const current = station[key][readingIndex];
+      const label = name + " " + (Number.isFinite(current) ? current.toFixed(2) + " " + unit : "–");
+      labels.push(label);
+      c.fillStyle = c.strokeStyle = colour;
+      c.fillText(label, 6 + index * width / series.length, top + 12);
+      c.lineWidth = 1.8;
+      c.beginPath();
+      let previous = null;
+      station[key].forEach((value, i) => {
+        if (!Number.isFinite(value)) { previous = null; return; }
+        if (previous === null || times[i] - previous > hourMs / 2) c.moveTo(x(times[i]), y(value));
+        else c.lineTo(x(times[i]), y(value));
+        c.fillRect(x(times[i]) - 1, y(value) - 1, 2, 2);
+        previous = times[i];
+      });
+      c.stroke();
+      if (Number.isFinite(current)) {
+        c.beginPath();
+        c.arc(focus, y(current), 3, 0, 2 * Math.PI);
+        c.fill();
+      }
+    });
+  }
+
+  plotRow(0, "m", [["h_max", "Max", "#ffba75"], ["h_m0", "Hs", "#69d7ff"], ["h_avg", "Mean", "#87e8ae"]]);
+  plotRow(rowHeight, "s", [["t_max", "Tmax", "#ffba75"], ["t_z", "Tz", "#69d7ff"]]);
+  const direction = station.dir[readingIndex];
+  const from = Number.isFinite(direction) ? dirText(direction) : "direction unavailable";
+  labels.push(from);
+  c.fillStyle = "#e8e8e8";
+  c.fillText("Waves " + from, 6, height - 51);
+  let lastArrow = -Infinity;
+  station.dir.forEach((value, i) => {
+    const px = x(times[i]);
+    if (Number.isFinite(value) && px - lastArrow >= 22) {
+      drawArrow(c, px, height - 33, value, "#c7d2df", 14);
+      lastArrow = px;
+    }
+  });
+  buoyReading.textContent = stamp;
+  buoyChart.setAttribute("aria-valuenow", readingIndex);
+  buoyChart.setAttribute("aria-valuetext", labels.join(", "));
+}
+
+function inspectBuoy(event) {
+  const rect = buoyChart.getBoundingClientRect();
+  const fraction = (event.clientX - rect.left - 28) / (rect.width - 46);
+  const target = Date.parse(selectedBuoy.observedAt) - (1 - fraction) * 24 * hourMs;
+  const times = selectedBuoy.time.map(Date.parse);
+  readingIndex = times.reduce((best, time, i) =>
+    Math.abs(time - target) < Math.abs(times[best] - target) ? i : best, 0);
+  drawBuoyChart();
+}
+buoyChart.onpointerdown = buoyChart.onpointermove = inspectBuoy;
+buoyChart.onkeydown = event => {
+  if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+  event.preventDefault();
+  readingIndex = clamp(readingIndex + (event.key === "ArrowRight" ? 1 : -1), 0, selectedBuoy.time.length - 1);
+  drawBuoyChart();
+};
+window.addEventListener("resize", drawBuoyChart);
+
 function closeBuoy() {
+  selectedBuoy = null;
   observations.hidden = true;
   for (const marker of buoyMarkers.values()) marker.setAttribute("aria-expanded", "false");
 }
@@ -470,18 +604,12 @@ function openBuoy(station) {
     `${cached ? "Last available · " : ""}24 hours to ${updated} · Danish time`;
   document.getElementById("buoyLocation").textContent =
     `${station.lat.toFixed(4)}° N, ${station.lng.toFixed(4)}° E`;
-  const rows = document.getElementById("buoyRows");
-  rows.replaceChildren();
-  for (let i = station.time.length - 1; i >= 0; i--) {
-    const row = rows.insertRow();
-    row.insertCell().textContent = buoyTime.format(new Date(station.time[i]));
-    for (const key of ["h_max", "h_avg", "h_m0", "t_max", "t_z", "dir"]) {
-      const value = station[key][i];
-      row.insertCell().textContent = Number.isFinite(value) ? value.toFixed(key === "dir" ? 0 : 2) : "–";
-    }
-  }
+  selectedBuoy = station;
+  readingIndex = station.time.length - 1;
+  buoyChart.setAttribute("aria-valuemax", readingIndex);
   observations.hidden = false;
-  document.getElementById("buoyHistory").scrollTop = 0;
+  observations.scrollTop = 0;
+  drawBuoyChart();
 }
 
 for (const station of META.buoys || []) {
@@ -735,7 +863,7 @@ function togglePlay() {
 }
 playBtn.onclick = togglePlay;
 document.addEventListener("keydown", (e) => {
-  if (!active || e.target.matches("select, button")) return;
+  if (!active || e.target.matches("select, button, summary, #buoyChart")) return;
   if (e.key === "ArrowLeft") { setTime(t - 1); e.preventDefault(); }
   if (e.key === "ArrowRight") { setTime(t + 1); e.preventDefault(); }
   if (e.key === " ") { togglePlay(); e.preventDefault(); }
@@ -796,6 +924,25 @@ function addLayerControl(box, control, key) {
   box.appendChild(row);
 }
 
+const layerMenu = document.getElementById("layerMenu");
+const compactMap = window.matchMedia("(max-width: 850px)");
+layerMenu.open = !compactMap.matches;
+compactMap.onchange = () => { layerMenu.open = !compactMap.matches; };
+layerMenu.ontoggle = () => {
+  if (!layerMenu.open) {
+    pinnedInfo?.classList.remove("pinned");
+    pinnedInfo = null;
+    hideInfo();
+  }
+};
+map.addEventListener("pointerdown", () => {
+  if (compactMap.matches) layerMenu.open = false;
+}, true);
+function chooseLayer(key) {
+  setLayer(key);
+  if (compactMap.matches) layerMenu.open = false;
+}
+
 function buildLayers() {
   const box = document.getElementById("layers");
   for (const [key, L0] of Object.entries(LAYERS)) {
@@ -803,7 +950,7 @@ function buildLayers() {
     const b = document.createElement("button");
     b.textContent = L0.label;
     b.dataset.key = key;
-    b.onclick = () => setLayer(key);
+    b.onclick = () => chooseLayer(key);
     addLayerControl(box, b, key);
   }
   if (bands.length) {
@@ -822,7 +969,7 @@ function buildLayers() {
         model.value = "ECMWF";
         selectModel();
       }
-      setLayer(key);
+      chooseLayer(key);
     };
     addLayerControl(box, periods, "periods");
   }
@@ -885,6 +1032,7 @@ function drawLegendTicks(key) {
 
 function setLayer(key) {
   layer = key;
+  document.getElementById("activeLayer").textContent = LAYERS[key].label;
   document.getElementById("arrowbox").disabled = !LAYERS[key].dir;
   document.querySelectorAll("#layers button").forEach((b) => b.classList.toggle("on", b.dataset.key === key));
   const L0 = LAYERS[key];
