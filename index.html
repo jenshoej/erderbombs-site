@@ -889,7 +889,11 @@ function drawDays() {
     days.insertAdjacentHTML("beforeend", `<div class="tick switch" title="Last DMI hour" style="left:${pos(handoff())}"></div>`);
   }
 }
-window.addEventListener("resize", () => { if (active) drawDays(); });
+window.addEventListener("resize", () => {
+  if (!active) return;
+  drawDays();
+  drawLegendTicks(layer);
+});
 
 // ---------- layers and legend ----------
 
@@ -996,7 +1000,7 @@ const roundNice = (v) => {
 function drawLegendTicks(key) {
   const L0 = LAYERS[key];
   const box = document.getElementById("legendticks");
-  const W = 260, MIN_GAP = 34;
+  const W = box.clientWidth, MIN_GAP = 34;
   // The labels are at even colour steps, rounded to a clear value.
   const values = [0];
   if (scaleMode === "linear") {
